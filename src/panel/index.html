@@ -1,0 +1,1854 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Craftline</title>
+    <style>
+      /* ── Craftline identity ── */
+      html:root {
+        --craft-ink: #12201e;
+        --craft-paper: #f7f8f3;
+        --craft-route: #c6f653;
+        --craft-route-hover: #d8ff75;
+        --craft-signal: #405cff;
+        --craft-coral: #ff5b45;
+        --craft-mist: #d8e3dc;
+        --c-bg: #12201e;
+        --c-surface: #182725;
+        --c-surface-2: #233733;
+        --c-border: #3b554f;
+        --c-text: #f7f8f3;
+        --c-text-muted: #aab9b2;
+        --c-accent: #405cff;
+        --c-accent-hover: #6e83ff;
+        --c-danger: #ff5b45;
+        --c-danger-hover: #ff836f;
+        --c-success: #c6f653;
+      }
+      @media (prefers-color-scheme: light) {
+        html:root {
+          --c-bg: #f7f8f3;
+          --c-surface: #ffffff;
+          --c-surface-2: #edf2ec;
+          --c-border: #c4d1ca;
+          --c-text: #12201e;
+          --c-text-muted: #52605d;
+          --c-accent: #405cff;
+          --c-accent-hover: #3048d8;
+        }
+      }
+      html *:focus-visible { outline-color: var(--craft-signal); }
+      html header {
+        background: linear-gradient(135deg, var(--c-surface), #1d302c);
+        border-bottom-color: var(--c-border);
+      }
+      html .btn-primary {
+        background: var(--craft-route);
+        border-color: var(--craft-route);
+        color: var(--craft-ink);
+        box-shadow: 0 8px 18px rgba(198, 246, 83, 0.14);
+      }
+      html .btn-primary:not(:disabled):hover {
+        background: var(--craft-route-hover);
+        border-color: var(--craft-route-hover);
+      }
+      html .btn-primary.recording,
+      html .btn-primary.recording:not(:disabled):hover {
+        background: var(--craft-coral);
+        border-color: var(--craft-coral);
+        color: var(--craft-ink);
+        box-shadow: 0 8px 18px rgba(255, 91, 69, 0.16);
+      }
+      html .btn-primary.recording::before { background: var(--craft-ink); }
+      html #status-badge { background: #253b36; color: var(--c-text-muted); }
+      html #status-badge.recording { background: rgba(255, 91, 69, 0.18); color: var(--craft-coral); }
+      html #exportStatus,
+      html .toast.info { background: rgba(64, 92, 255, 0.14); color: var(--c-accent-hover); border-color: rgba(64, 92, 255, 0.35); }
+      html #storageWarning { background: rgba(198, 246, 83, 0.12); color: var(--craft-route); border-bottom-color: rgba(198, 246, 83, 0.32); }
+      html #storageWarningOpenBtn { border-color: rgba(198, 246, 83, 0.45); color: var(--craft-route); }
+      html #storageWarningOpenBtn:hover { background: rgba(198, 246, 83, 0.14); }
+      html #storageWarningDismissBtn { color: var(--craft-route); }
+      html .toast.error { background: rgba(255, 91, 69, 0.14); color: var(--craft-coral); border-color: rgba(255, 91, 69, 0.35); }
+      html .toast.success { background: rgba(198, 246, 83, 0.12); color: var(--craft-route); border-color: rgba(198, 246, 83, 0.3); }
+      html .step-list { position: relative; isolation: isolate; }
+      html .step-list::before {
+        content: '';
+        position: absolute;
+        z-index: 0;
+        top: 22px;
+        bottom: 22px;
+        left: 10px;
+        width: 2px;
+        background: linear-gradient(var(--craft-route), var(--craft-signal));
+        border-radius: 999px;
+        opacity: 0.72;
+      }
+      html .step-item { z-index: 1; background: var(--c-surface); }
+      html .step-item:hover,
+      html .step-item:focus-visible { border-color: var(--craft-route); box-shadow: 0 0 0 2px rgba(198, 246, 83, 0.2); }
+      html .step-badge {
+        z-index: 1;
+        background: var(--craft-route);
+        color: var(--craft-ink);
+        border: 2px solid var(--c-surface);
+        box-shadow: 0 0 0 2px rgba(198, 246, 83, 0.18);
+      }
+      html .step-stale-badge { background: rgba(255, 91, 69, 0.18); color: var(--craft-coral); }
+      html .session-current-badge,
+      html .export-option-badge { background: rgba(64, 92, 255, 0.14); color: var(--c-accent-hover); }
+      html .export-option-badge-free { background: rgba(198, 246, 83, 0.14); color: var(--craft-route); }
+      html .export-option-free:not(:disabled):hover { border-color: var(--craft-route); }
+      html .brand-lockup { display: flex; align-items: center; gap: 9px; min-width: 0; }
+      html .brand-mark { width: 30px; height: 30px; flex: 0 0 auto; }
+      html .brand-name { margin: 0; color: var(--c-text); font-size: 15px; font-weight: 750; letter-spacing: -0.035em; line-height: 1; text-transform: none; }
+      html .brand-tagline { margin: 4px 0 0; color: var(--c-text-muted); font-size: 9px; font-weight: 600; letter-spacing: 0.01em; line-height: 1.2; }
+      html .empty-state strong { color: var(--c-text); font-size: 14px; }
+      html .empty-state p { max-width: 245px; margin-inline: auto; line-height: 1.5; }
+
+      /* ── Design tokens ── */
+      :root {
+        --c-bg: #0f172a;
+        --c-surface: #1e293b;
+        --c-surface-2: #334155;
+        --c-border: #475569;
+        --c-text: #f1f5f9;
+        --c-text-muted: #94a3b8;
+        --c-accent: #6366f1;
+        --c-accent-hover: #818cf8;
+        --c-danger: #ef4444;
+        --c-danger-hover: #f87171;
+        --c-success: #22c55e;
+        --r-sm: 6px;
+        --r-md: 10px;
+        --r-lg: 16px;
+        --sp-1: 4px;
+        --sp-2: 8px;
+        --sp-3: 12px;
+        --sp-4: 16px;
+        --sp-6: 24px;
+        --shadow-sm: 0 1px 3px rgba(0,0,0,.4);
+        --shadow-md: 0 4px 12px rgba(0,0,0,.5);
+        --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --c-bg: #f8fafc;
+          --c-surface: #ffffff;
+          --c-surface-2: #f1f5f9;
+          --c-border: #e2e8f0;
+          --c-text: #0f172a;
+          --c-text-muted: #64748b;
+        }
+      }
+
+      /* ── Reset ── */
+      *, *::before, *::after { box-sizing: border-box; }
+      body {
+        font-family: var(--font);
+        margin: 0;
+        padding: 0;
+        background: var(--c-bg);
+        color: var(--c-text);
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        font-size: 13px;
+      }
+
+      /* ── Accessibility ── */
+      *:focus-visible {
+        outline: 2px solid var(--c-accent);
+        outline-offset: 2px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * { transition: none !important; animation: none !important; }
+      }
+
+      /* ── Icons ── */
+      .icon {
+        width: 14px;
+        height: 14px;
+        display: inline-block;
+        vertical-align: middle;
+        flex-shrink: 0;
+        color: currentColor;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      /* ── Buttons (base) ── */
+      button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--sp-1);
+        padding: 5px 10px;
+        border-radius: var(--r-sm);
+        border: 1px solid transparent;
+        font-size: 12px;
+        font-weight: 500;
+        font-family: var(--font);
+        cursor: pointer;
+        transition: background 0.12s, border-color 0.12s, color 0.12s;
+        line-height: 1.4;
+        background: transparent;
+        color: var(--c-text);
+      }
+      button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+      .btn-primary {
+        background: var(--c-accent);
+        color: #fff;
+        border-color: var(--c-accent);
+        width: 100%;
+        padding: 8px 12px;
+        font-size: 13px;
+        font-weight: 600;
+        border-radius: var(--r-md);
+        position: relative;
+      }
+      .btn-primary:not(:disabled):hover { background: var(--c-accent-hover); border-color: var(--c-accent-hover); }
+      .btn-primary.recording { background: var(--c-danger); border-color: var(--c-danger); }
+      .btn-primary.recording:not(:disabled):hover { background: var(--c-danger-hover); border-color: var(--c-danger-hover); }
+
+      /* Pulsing dot for recording state */
+      .btn-primary.recording::before {
+        content: '';
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #fff;
+        margin-right: var(--sp-2);
+        animation: pulse 1.2s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.4; transform: scale(0.75); }
+      }
+
+      .btn-icon {
+        padding: 5px;
+        border-radius: var(--r-sm);
+        border: 1px solid var(--c-border);
+        background: var(--c-surface);
+        color: var(--c-text-muted);
+        width: 30px;
+        height: 30px;
+      }
+      .btn-icon:not(:disabled):hover { background: var(--c-surface-2); color: var(--c-text); }
+
+      .btn-secondary {
+        background: var(--c-surface);
+        color: var(--c-text);
+        border-color: var(--c-border);
+        flex: 1;
+        justify-content: center;
+      }
+      .btn-secondary:not(:disabled):hover { background: var(--c-surface-2); }
+
+      .btn-danger {
+        background: var(--c-surface);
+        color: var(--c-danger);
+        border-color: var(--c-border);
+      }
+      .btn-danger:not(:disabled):hover { background: var(--c-danger); color: #fff; border-color: var(--c-danger); }
+
+      /* ── Header ── */
+      header {
+        padding: var(--sp-3) var(--sp-4) var(--sp-2);
+        background: var(--c-surface);
+        border-bottom: 1px solid var(--c-border);
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        box-shadow: var(--shadow-sm);
+        /* Allow tooltip pseudo-elements to escape the sticky container */
+        overflow: visible;
+      }
+      .header-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: var(--sp-2);
+      }
+      header h1 {
+        font-size: 11px;
+        font-weight: 600;
+        margin: 0;
+        color: var(--c-text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+      .header-icons {
+        display: flex;
+        gap: var(--sp-1);
+      }
+
+      /* ── Status badge ── */
+      #status-badge {
+        font-size: 10px;
+        font-weight: 600;
+        padding: 2px 7px;
+        border-radius: 9999px;
+        background: var(--c-surface-2);
+        color: var(--c-text-muted);
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+      }
+      #status-badge.recording {
+        background: rgba(239,68,68,0.15);
+        color: var(--c-danger);
+      }
+
+      /* ── Export status / toast region ── */
+      #exportStatus {
+        display: none;
+        padding: 6px var(--sp-4);
+        font-size: 11px;
+        background: rgba(99,102,241,0.12);
+        color: var(--c-accent-hover);
+        border-bottom: 1px solid rgba(99,102,241,0.3);
+      }
+      #exportStatus.visible { display: block; }
+      #exportStatus.error {
+        background: rgba(239,68,68,0.12);
+        color: var(--c-danger-hover);
+        border-bottom-color: rgba(239,68,68,0.3);
+      }
+
+      #storageWarning {
+        display: none;
+        align-items: center;
+        gap: var(--sp-2);
+        padding: var(--sp-2) var(--sp-4);
+        background: rgba(245,158,11,0.12);
+        color: #f59e0b;
+        border-bottom: 1px solid rgba(245,158,11,0.3);
+        font-size: 11px;
+      }
+      #storageWarning.visible { display: flex; }
+      #storageWarning span { flex: 1; }
+      #storageWarningOpenBtn {
+        font-size: 11px;
+        padding: 2px 7px;
+        border-radius: var(--r-sm);
+        border: 1px solid rgba(245,158,11,0.4);
+        background: transparent;
+        color: #f59e0b;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      #storageWarningOpenBtn:hover { background: rgba(245,158,11,0.15); }
+      #storageWarningDismissBtn {
+        padding: 2px 5px;
+        border-radius: var(--r-sm);
+        border: none;
+        background: transparent;
+        color: #f59e0b;
+        cursor: pointer;
+        font-size: 13px;
+        line-height: 1;
+      }
+
+      /* ── Toast region ── */
+      #toast-region {
+        position: fixed;
+        bottom: 56px;
+        right: var(--sp-3);
+        display: flex;
+        flex-direction: column;
+        gap: var(--sp-2);
+        z-index: 100;
+        pointer-events: none;
+      }
+      .toast {
+        padding: var(--sp-2) var(--sp-3);
+        border-radius: var(--r-md);
+        font-size: 12px;
+        background: var(--c-surface-2);
+        color: var(--c-text);
+        border: 1px solid var(--c-border);
+        box-shadow: var(--shadow-md);
+        max-width: 240px;
+        animation: toast-in 0.2s ease;
+        pointer-events: auto;
+      }
+      .toast.error { background: rgba(239,68,68,0.15); color: var(--c-danger-hover); border-color: rgba(239,68,68,0.3); }
+      .toast.success { background: rgba(34,197,94,0.12); color: var(--c-success); border-color: rgba(34,197,94,0.3); }
+      .toast.info { background: rgba(99,102,241,0.12); color: var(--c-accent-hover); border-color: rgba(99,102,241,0.3); }
+      @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+      /* ── Undo bar ── */
+      #undoBar {
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        padding: var(--sp-2) var(--sp-4);
+        background: var(--c-surface-2);
+        color: var(--c-text);
+        font-size: 12px;
+        border-bottom: 1px solid var(--c-border);
+      }
+      #undoBar.visible { display: flex; }
+      #undoBtn {
+        padding: 3px 8px;
+        border-radius: var(--r-sm);
+        border: 1px solid var(--c-border);
+        background: transparent;
+        color: var(--c-text);
+        font-size: 11px;
+        cursor: pointer;
+      }
+      #undoBtn:hover { background: var(--c-surface); }
+
+      /* ── Steps region ── */
+      #stepsContainer {
+        padding: var(--sp-3);
+        flex: 1;
+        overflow-y: auto;
+      }
+
+      /* ── Empty state ── */
+      .empty-state {
+        text-align: center;
+        padding: 40px var(--sp-3);
+        color: var(--c-text-muted);
+      }
+      .empty-state strong { display: block; margin-bottom: var(--sp-2); color: var(--c-text); }
+      .empty-state p { margin: 0; font-size: 12px; }
+
+      /* ── Step list ── */
+      .step-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: var(--sp-2);
+      }
+
+      /* ── Step item ── */
+      .step-item {
+        background: var(--c-surface);
+        border: 1px solid var(--c-border);
+        border-radius: var(--r-md);
+        padding: var(--sp-3);
+        display: grid;
+        grid-template-columns: 22px 1fr;
+        grid-template-rows: auto auto;
+        column-gap: var(--sp-2);
+        row-gap: var(--sp-2);
+        cursor: default;
+        outline-offset: 2px;
+        position: relative;
+        transition: border-color 0.12s, box-shadow 0.12s;
+        box-shadow: var(--shadow-sm);
+      }
+      .step-item:hover,
+      .step-item:focus-visible {
+        border-color: var(--c-accent);
+        box-shadow: 0 0 0 2px rgba(99,102,241,0.2);
+      }
+      .step-item.dragging { opacity: 0.4; }
+      .step-item.drag-over { border-color: var(--c-accent); border-style: dashed; }
+
+      .step-badge {
+        grid-column: 1;
+        grid-row: 1;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: var(--c-accent);
+        color: #fff;
+        font-size: 10px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        align-self: start;
+      }
+
+      .step-content {
+        grid-column: 2;
+        grid-row: 1;
+        min-width: 0;
+      }
+
+      .step-title-input {
+        width: 100%;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--c-text);
+        border: 1px solid var(--c-border);
+        border-radius: var(--r-sm);
+        background: var(--c-surface-2);
+        padding: 3px 6px;
+        margin: 0 0 2px;
+        outline: none;
+        transition: border-color 0.1s, box-shadow 0.1s;
+        font-family: var(--font);
+        cursor: text;
+      }
+      .step-title-input:hover {
+        border-color: var(--c-accent);
+      }
+      .step-title-input:focus {
+        border-color: var(--c-accent);
+        box-shadow: 0 0 0 2px rgba(99,102,241,0.2);
+        background: var(--c-surface-2);
+      }
+
+      .step-desc-input {
+        width: 100%;
+        font-size: 11px;
+        color: var(--c-text-muted);
+        border: 1px solid transparent;
+        border-radius: var(--r-sm);
+        background: transparent;
+        padding: 2px 6px;
+        margin: 0 0 4px;
+        outline: none;
+        resize: none;
+        font-family: var(--font);
+        line-height: 1.45;
+        transition: border-color 0.1s, background 0.1s;
+        cursor: text;
+      }
+      .step-desc-input:not(:placeholder-shown) {
+        color: var(--c-text);
+        border-color: var(--c-border);
+        background: var(--c-surface-2);
+      }
+      .step-desc-input:hover,
+      .step-desc-input:focus {
+        border-color: var(--c-border);
+        background: var(--c-surface-2);
+        color: var(--c-text);
+      }
+      .step-desc-input:focus {
+        border-color: var(--c-accent);
+        box-shadow: 0 0 0 2px rgba(99,102,241,0.15);
+      }
+
+      .step-url {
+        margin: 0 0 6px;
+        font-size: 10px;
+        color: var(--c-text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .step-thumbnail {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        width: 100%;
+        height: auto;
+        border-radius: var(--r-sm);
+        display: block;
+        background: var(--c-surface-2);
+        min-height: 60px;
+      }
+      .step-thumbnail:not([src]),
+      .step-thumbnail[src=""] { background: var(--c-border); min-height: 80px; }
+
+      .step-stale-badge {
+        position: absolute;
+        top: var(--sp-2);
+        right: var(--sp-2);
+        font-size: 9px;
+        font-weight: 700;
+        padding: 1px 5px;
+        border-radius: 3px;
+        background: rgba(245,158,11,0.2);
+        color: #f59e0b;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      .step-toolbar {
+        display: flex;
+        gap: var(--sp-1);
+        margin-top: var(--sp-1);
+        opacity: 0;
+        transition: opacity 0.12s;
+      }
+      .step-item:hover .step-toolbar,
+      .step-item:focus-within .step-toolbar { opacity: 1; }
+
+      .step-btn {
+        padding: 3px 5px;
+        font-size: 11px;
+        border-radius: var(--r-sm);
+        border: 1px solid var(--c-border);
+        background: var(--c-surface-2);
+        color: var(--c-text-muted);
+        cursor: pointer;
+        line-height: 1.4;
+        transition: background 0.1s, border-color 0.1s, color 0.1s;
+        display: inline-flex;
+        align-items: center;
+      }
+      .step-btn:hover { background: var(--c-border); color: var(--c-text); }
+      .step-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+      .step-btn-delete:hover { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.5); color: var(--c-danger); }
+
+      /* ── Tooltips ── */
+      [data-tooltip] {
+        position: relative;
+      }
+      [data-tooltip]::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        /* Default: appear below the element */
+        top: calc(100% + 6px);
+        bottom: auto;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--c-surface-2);
+        color: var(--c-text);
+        border: 1px solid var(--c-border);
+        border-radius: var(--r-sm);
+        padding: 3px 8px;
+        font-size: 11px;
+        font-weight: 400;
+        white-space: nowrap;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.15s;
+        z-index: 300;
+        box-shadow: var(--shadow-sm);
+      }
+      [data-tooltip]:hover::after,
+      [data-tooltip]:focus-visible::after {
+        opacity: 1;
+      }
+      /* Step toolbar buttons: tooltip above (more room below thumbnail) */
+      .step-btn[data-tooltip]::after {
+        top: auto;
+        bottom: calc(100% + 6px);
+      }
+
+      /* ── Settings panel (slide-in overlay) ── */
+      #settingsPanel {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+      }
+      #settingsPanel.open { display: block; }
+
+      .panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: var(--sp-3) var(--sp-4);
+        background: var(--c-surface);
+        border-bottom: 1px solid var(--c-border);
+        position: sticky;
+        top: 0;
+        z-index: 1;
+      }
+      .panel-header h2 {
+        font-size: 13px;
+        font-weight: 600;
+        margin: 0;
+        color: var(--c-text);
+      }
+
+      .panel-body {
+        padding: var(--sp-4);
+        flex: 1;
+      }
+
+      .settings-section-label {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--c-text-muted);
+        margin: 0 0 var(--sp-2);
+      }
+      .settings-section-label:not(:first-child) { margin-top: var(--sp-4); }
+
+      .setting-row {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--sp-2);
+        margin-bottom: var(--sp-2);
+      }
+      .setting-row input[type='checkbox'] {
+        margin: 2px 0 0;
+        flex-shrink: 0;
+        cursor: pointer;
+        accent-color: var(--c-accent);
+      }
+      .setting-row label { font-size: 12px; color: var(--c-text); cursor: pointer; }
+      .setting-row .hint {
+        display: block;
+        font-size: 10px;
+        color: var(--c-text-muted);
+        margin-top: 1px;
+      }
+
+      .setting-field {
+        display: grid;
+        gap: 6px;
+        margin-bottom: var(--sp-3);
+      }
+      .setting-field > label {
+        font-size: 11px;
+        font-weight: 650;
+        color: var(--c-text);
+      }
+      .setting-select {
+        width: 100%;
+        min-height: 34px;
+        padding: 6px 30px 6px 9px;
+        border: 1px solid var(--c-border);
+        border-radius: var(--r-sm);
+        background: var(--c-surface-2);
+        color: var(--c-text);
+        font: 500 12px/1.35 var(--font);
+        cursor: pointer;
+      }
+      .setting-select:hover { border-color: var(--c-text-muted); }
+      .setting-select:focus-visible {
+        border-color: var(--craft-signal);
+        outline: 2px solid rgba(64, 92, 255, 0.22);
+        outline-offset: 1px;
+      }
+      .setting-help {
+        min-height: 30px;
+        margin: 0;
+        color: var(--c-text-muted);
+        font-size: 10px;
+        line-height: 1.5;
+      }
+      .setting-number {
+        display: flex;
+        align-items: center;
+        gap: var(--sp-2);
+        margin: 4px 0 10px 24px;
+        font-size: 11px;
+        color: var(--c-text-muted);
+      }
+      .setting-number input {
+        width: 70px;
+        padding: 3px 6px;
+        font-size: 11px;
+        border: 1px solid var(--c-border);
+        border-radius: var(--r-sm);
+        background: var(--c-surface-2);
+        color: var(--c-text);
+      }
+      .setting-number input:focus { outline: 2px solid var(--c-accent); outline-offset: 1px; }
+
+      .block-label {
+        display: block;
+        font-size: 12px;
+        color: var(--c-text);
+        margin: var(--sp-3) 0 var(--sp-1);
+      }
+      #setBlocklist {
+        width: 100%;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+        padding: 5px 6px;
+        border: 1px solid var(--c-border);
+        border-radius: var(--r-sm);
+        resize: vertical;
+        background: var(--c-surface-2);
+        color: var(--c-text);
+      }
+      #setBlocklist:focus { outline: 2px solid var(--c-accent); outline-offset: 1px; }
+
+      .block-actions {
+        display: flex;
+        align-items: center;
+        gap: var(--sp-2);
+        margin-top: var(--sp-2);
+      }
+      #blockCurrentBtn {
+        padding: 3px 8px;
+        font-size: 11px;
+        border-radius: var(--r-sm);
+        border: 1px solid var(--c-border);
+        background: var(--c-surface-2);
+        color: var(--c-text);
+      }
+      #blockCurrentBtn:hover { background: var(--c-border); }
+      #blocklistCount { font-size: 10px; color: var(--c-text-muted); }
+
+      /* ── Storage panel ── */
+      #storagePanel {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: var(--c-bg);
+        z-index: 30;
+        flex-direction: column;
+        overflow-y: auto;
+      }
+      #storagePanel.open { display: flex; }
+
+      .usage-bar-wrap {
+        margin-bottom: var(--sp-3);
+      }
+      .usage-bar-label {
+        font-size: 11px;
+        color: var(--c-text-muted);
+        margin-bottom: var(--sp-1);
+        display: flex;
+        justify-content: space-between;
+      }
+      #storageBar {
+        width: 100%;
+        height: 8px;
+        border-radius: 4px;
+        border: none;
+        background: var(--c-surface-2);
+        accent-color: var(--c-accent);
+      }
+      #storageBar::-webkit-progress-bar { background: var(--c-surface-2); border-radius: 4px; }
+      #storageBar::-webkit-progress-value { background: var(--c-accent); border-radius: 4px; }
+
+      .session-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: var(--sp-2);
+      }
+      .session-item {
+        background: var(--c-surface);
+        border: 1px solid var(--c-border);
+        border-radius: var(--r-md);
+        padding: var(--sp-2) var(--sp-3);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--sp-2);
+        font-size: 12px;
+      }
+      .session-info { flex: 1; min-width: 0; }
+      .session-date { font-weight: 500; color: var(--c-text); }
+      .session-meta { font-size: 10px; color: var(--c-text-muted); margin-top: 1px; }
+      .session-current-badge {
+        font-size: 10px;
+        padding: 1px 5px;
+        border-radius: 3px;
+        background: rgba(99,102,241,0.15);
+        color: var(--c-accent-hover);
+        flex-shrink: 0;
+      }
+      .session-delete-btn {
+        padding: 3px 6px;
+        border-radius: var(--r-sm);
+        border: 1px solid var(--c-border);
+        background: transparent;
+        color: var(--c-text-muted);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+      }
+      .session-delete-btn:hover { background: rgba(239,68,68,0.12); color: var(--c-danger); border-color: rgba(239,68,68,0.4); }
+
+      .storage-prune-row {
+        display: flex;
+        gap: var(--sp-2);
+        align-items: center;
+        margin-top: var(--sp-3);
+        flex-wrap: wrap;
+      }
+      .storage-prune-row label { font-size: 11px; color: var(--c-text-muted); }
+      .storage-prune-row input[type='number'] {
+        width: 64px;
+        padding: 3px 6px;
+        font-size: 11px;
+        border: 1px solid var(--c-border);
+        border-radius: var(--r-sm);
+        background: var(--c-surface-2);
+        color: var(--c-text);
+      }
+      .storage-prune-row input[type='number']:focus { outline: 2px solid var(--c-accent); outline-offset: 1px; }
+
+      /* ── Modal shared ── */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.55);
+        z-index: 40;
+      }
+      .modal-sheet {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: var(--c-bg);
+        border-radius: var(--r-lg) var(--r-lg) 0 0;
+        z-index: 41;
+        max-height: 85vh;
+        overflow-y: auto;
+        box-shadow: var(--shadow-md);
+      }
+      .modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: var(--sp-3) var(--sp-4);
+        background: var(--c-surface);
+        border-bottom: 1px solid var(--c-border);
+        border-radius: var(--r-lg) var(--r-lg) 0 0;
+        position: sticky;
+        top: 0;
+        z-index: 1;
+      }
+      .modal-header h2 { font-size: 14px; font-weight: 600; margin: 0; }
+      .modal-body { padding: var(--sp-4); }
+      .modal-hint { font-size: 11px; color: var(--c-text-muted); margin: 0 0 var(--sp-3); }
+
+      /* Export modal */
+      #exportModal {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+      }
+
+      /* Export options */
+      .export-options { display: flex; flex-direction: column; gap: var(--sp-2); }
+      .export-option {
+        display: flex;
+        align-items: center;
+        gap: var(--sp-3);
+        padding: var(--sp-3);
+        border: 1px solid var(--c-border);
+        border-radius: var(--r-md);
+        background: var(--c-surface);
+        text-align: left;
+        width: 100%;
+        cursor: pointer;
+        transition: border-color 0.12s, background 0.12s;
+      }
+      .export-option:not(:disabled):hover { border-color: var(--c-accent); background: var(--c-surface-2); }
+      .export-option:disabled { opacity: 0.4; cursor: not-allowed; }
+      .export-option-icon { width: 32px; height: 32px; border-radius: var(--r-sm); background: var(--c-surface-2); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+      .export-option-info { flex: 1; min-width: 0; }
+      .export-option-info strong { display: block; font-size: 13px; color: var(--c-text); font-weight: 600; }
+      .export-option-info span { font-size: 11px; color: var(--c-text-muted); }
+      .export-option-badge { font-size: 10px; padding: 2px 6px; border-radius: 9999px; background: rgba(99,102,241,0.12); color: var(--c-accent-hover); white-space: nowrap; flex-shrink: 0; }
+      .export-option-badge-free { background: rgba(34,197,94,0.12); color: var(--c-success); }
+      .export-option-free:not(:disabled):hover { border-color: var(--c-success); }
+
+      /* ── Ad container / modal ── */
+      #adContainer {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.65);
+        z-index: 50;
+        align-items: center;
+        justify-content: center;
+        padding: var(--sp-4);
+      }
+      #adContainer.open { display: flex; }
+      #adContainer > * {
+        max-width: 320px;
+        width: 100%;
+      }
+
+      /* ── Footer ── */
+      footer {
+        padding: var(--sp-2) var(--sp-3);
+        background: var(--c-surface);
+        border-top: 1px solid var(--c-border);
+        position: sticky;
+        bottom: 0;
+        z-index: 10;
+      }
+
+      /* ── Responsive Craftline application shell ── */
+      html body {
+        --panel-max: 900px;
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        overflow: hidden;
+        align-items: center;
+        background: var(--c-surface-2);
+      }
+
+      body > header,
+      body > #exportStatus,
+      body > #storageWarning,
+      body > #undoBar,
+      body > #stepsContainer,
+      body > footer {
+        width: 100%;
+        max-width: var(--panel-max);
+        border-inline: 1px solid var(--c-border);
+      }
+
+      html header {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+        padding: 11px 13px 12px;
+        background: var(--c-surface);
+        border-bottom: 1px solid var(--c-border);
+        box-shadow: 0 5px 18px rgba(0, 0, 0, 0.14);
+      }
+      html .header-top {
+        min-width: 0;
+        margin: 0;
+        gap: 10px;
+      }
+      html .brand-lockup {
+        gap: 9px;
+        overflow: hidden;
+      }
+      html .brand-lockup > div { min-width: 0; }
+      html .brand-mark {
+        width: 31px;
+        height: 31px;
+        filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.16));
+      }
+      html .brand-name {
+        font-size: 16px;
+        letter-spacing: -0.04em;
+      }
+      html .brand-tagline {
+        max-width: clamp(132px, 46vw, 230px);
+        margin-top: 4px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 9.5px;
+      }
+      html .header-actions {
+        display: grid;
+        flex: 0 0 auto;
+        justify-items: end;
+        gap: 5px;
+      }
+      html .header-icons { gap: 4px; }
+      html .header-icons [data-tooltip]::after {
+        right: 0;
+        left: auto;
+        transform: none;
+      }
+      html header .btn-icon {
+        width: 29px;
+        height: 29px;
+        padding: 6px;
+        background: transparent;
+        border-color: transparent;
+      }
+      html header .btn-icon:not(:disabled):hover {
+        background: var(--c-surface-2);
+        border-color: var(--c-border);
+      }
+      html #status-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        min-height: 20px;
+        padding: 2px 7px;
+        background: var(--c-surface-2);
+        border: 1px solid var(--c-border);
+        color: var(--c-text-muted);
+        font-size: 10px;
+        line-height: 1;
+        letter-spacing: 0;
+        text-transform: none;
+      }
+      html #status-badge::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--craft-route);
+        box-shadow: 0 0 0 2px rgba(198, 246, 83, 0.12);
+      }
+      html #status-badge.recording::before {
+        background: var(--craft-coral);
+        box-shadow: 0 0 0 2px rgba(255, 91, 69, 0.14);
+      }
+      html header #toggleBtn {
+        justify-self: end;
+        width: auto;
+        min-width: 148px;
+        min-height: 34px;
+        padding: 7px 14px;
+        border-radius: 9px;
+        font-size: 12px;
+        box-shadow: 0 5px 13px rgba(198, 246, 83, 0.11);
+      }
+      html header #toggleBtn.recording {
+        box-shadow: 0 5px 13px rgba(255, 91, 69, 0.13);
+      }
+
+      body > #exportStatus,
+      body > #storageWarning,
+      body > #undoBar {
+        flex: 0 0 auto;
+      }
+      html #storageWarning,
+      html #undoBar { padding-inline: 13px; }
+
+      html #stepsContainer {
+        min-height: 0;
+        padding: 14px;
+        flex: 1 1 auto;
+        overflow-y: auto;
+        background: var(--c-bg);
+        scrollbar-width: thin;
+        scrollbar-color: var(--c-border) transparent;
+      }
+
+      html #stepsContainer:has(> .empty-state) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-content: start;
+        justify-items: center;
+        gap: 12px;
+      }
+      html .empty-state {
+        width: min(100%, 500px);
+        margin: clamp(22px, 7vh, 58px) auto 0;
+        padding: 28px 20px 27px;
+        background: linear-gradient(145deg, var(--c-surface), var(--c-bg));
+        border: 1px solid var(--c-border);
+        border-radius: 18px;
+        box-shadow: 0 14px 34px rgba(0, 0, 0, 0.13);
+      }
+      html #stepsContainer:has(> .home-tips) .empty-state {
+        margin-top: 12px;
+        padding-block: 16px;
+      }
+      html #stepsContainer:has(> .home-tips) .empty-state::before {
+        width: 34px;
+        height: 34px;
+        margin-bottom: 12px;
+      }
+      html .empty-state::before {
+        content: '';
+        display: block;
+        width: 38px;
+        height: 38px;
+        margin: 0 auto 18px;
+        border: 1px solid rgba(198, 246, 83, 0.45);
+        border-radius: 13px;
+        background:
+          radial-gradient(circle at center, var(--craft-ink) 0 4px, transparent 4.5px),
+          var(--craft-route);
+        box-shadow: 0 0 0 6px rgba(198, 246, 83, 0.08);
+      }
+      html .empty-state strong {
+        margin-bottom: 8px;
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      html .empty-state p {
+        max-width: 350px;
+        font-size: 12px;
+        line-height: 1.55;
+      }
+      html .home-tips {
+        width: min(100%, 500px);
+        margin: 0 auto 12px;
+        padding: 12px;
+        background: var(--c-surface);
+        border: 1px solid var(--c-border);
+        border-radius: 16px;
+        box-shadow: 0 9px 24px rgba(0, 0, 0, 0.09);
+        text-align: left;
+      }
+      html .home-tips-heading {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
+      html .home-tips-heading > span {
+        flex: 0 0 auto;
+        padding: 2px 6px;
+        border-radius: 999px;
+        background: rgba(198, 246, 83, 0.18);
+        color: var(--c-text);
+        font-size: 8px;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      html .home-tips-heading h2 {
+        margin: 0;
+        color: var(--c-text);
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+      }
+      html .home-tip-list {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 5px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      html .home-tip-list li {
+        display: grid;
+        grid-template-columns: 22px minmax(0, 1fr);
+        gap: 8px;
+        align-items: start;
+        padding: 7px;
+        background: var(--c-surface-2);
+        border: 1px solid rgba(196, 209, 202, 0.55);
+        border-radius: 10px;
+      }
+      html .home-tip-index {
+        display: grid;
+        width: 22px;
+        height: 22px;
+        place-items: center;
+        border-radius: 7px;
+        background: var(--craft-route);
+        color: var(--craft-ink);
+        font-size: 9px;
+        font-weight: 800;
+      }
+      html .home-tip-list li div { min-width: 0; }
+      html .home-tip-list strong {
+        display: block;
+        margin-bottom: 2px;
+        color: var(--c-text);
+        font-size: 10.5px;
+        line-height: 1.25;
+      }
+      html .home-tip-list li div > span {
+        display: block;
+        color: var(--c-text-muted);
+        font-size: 9.5px;
+        line-height: 1.32;
+      }
+      html .home-tips-note {
+        margin: 3px 2px 0;
+        color: var(--c-text-muted);
+        font-size: 9.5px;
+        line-height: 1.35;
+      }
+      html .home-tips-note strong { color: var(--c-text); }
+
+      html .step-list {
+        gap: 12px;
+        padding: 2px;
+      }
+      html .step-list::before {
+        top: 26px;
+        bottom: 26px;
+        left: 25px;
+        opacity: 0.55;
+      }
+      html .step-item {
+        grid-template-columns: 24px minmax(0, 1fr);
+        column-gap: 9px;
+        row-gap: 10px;
+        padding: 11px;
+        border-color: var(--c-border);
+        border-radius: 13px;
+        box-shadow: 0 5px 16px rgba(0, 0, 0, 0.11);
+      }
+      html .step-item:hover,
+      html .step-item:focus-visible {
+        border-color: rgba(198, 246, 83, 0.72);
+        box-shadow: 0 0 0 2px rgba(198, 246, 83, 0.12), 0 8px 20px rgba(0, 0, 0, 0.14);
+      }
+      html .step-badge {
+        width: 24px;
+        height: 24px;
+        font-size: 10px;
+      }
+      html .step-content { padding-top: 1px; }
+      html .step-title-input {
+        padding: 4px 6px;
+        background: transparent;
+        border-color: transparent;
+        font-size: 13px;
+        font-weight: 650;
+      }
+      html .step-title-input:hover,
+      html .step-title-input:focus {
+        background: var(--c-surface-2);
+      }
+      html .step-desc-input { line-height: 1.5; }
+      html .step-thumbnail {
+        max-height: 280px;
+        object-fit: contain;
+        border: 1px solid var(--c-border);
+        border-radius: 9px;
+      }
+      html .step-toolbar {
+        flex-wrap: wrap;
+        opacity: 1;
+      }
+      html .step-btn {
+        min-width: 27px;
+        min-height: 26px;
+        justify-content: center;
+      }
+
+      html body > footer {
+        flex: 0 0 auto;
+        display: grid;
+        grid-template-columns: minmax(132px, 160px) minmax(0, 1fr);
+        align-items: center;
+        gap: 11px;
+        padding: 10px 13px;
+        background: var(--c-surface);
+        box-shadow: 0 -5px 18px rgba(0, 0, 0, 0.12);
+      }
+      html body > footer #exportBtn {
+        width: 100%;
+        min-height: 34px;
+        margin: 0 !important;
+        padding: 7px 10px;
+        border-radius: 9px;
+        font-size: 12px;
+      }
+      html body > footer #exportBtn:disabled {
+        opacity: 1;
+        background: var(--c-surface-2);
+        border-color: var(--c-border);
+        color: var(--c-text-muted);
+        box-shadow: none;
+      }
+      html .ad-disclosure {
+        margin: 0;
+        text-align: left;
+        font-size: 9.5px;
+        line-height: 1.4;
+      }
+
+      html #toast-region {
+        right: max(12px, calc((100vw - var(--panel-max)) / 2 + 12px));
+        bottom: 68px;
+      }
+
+      html .modal-sheet {
+        border: 1px solid var(--c-border);
+        border-bottom: 0;
+      }
+      html #storagePanel {
+        left: 50%;
+        right: auto;
+        width: min(100%, var(--panel-max));
+        transform: translateX(-50%);
+        border-inline: 1px solid var(--c-border);
+        box-shadow: 0 0 44px rgba(0, 0, 0, 0.22);
+      }
+
+      @media (min-width: 480px) {
+        html .header-actions {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+        html .brand-tagline { max-width: 245px; }
+      }
+
+      @media (min-width: 560px) {
+        html .modal-sheet {
+          right: auto;
+          bottom: 18px;
+          left: 50%;
+          width: min(calc(100% - 32px), 560px);
+          transform: translateX(-50%);
+          border: 1px solid var(--c-border);
+          border-radius: var(--r-lg);
+        }
+        html .modal-header { border-radius: var(--r-lg) var(--r-lg) 0 0; }
+        html .export-options {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        html .export-option:last-child { grid-column: 1 / -1; }
+      }
+
+      @media (min-width: 700px) {
+        html header {
+          grid-template-columns: minmax(0, 1fr) auto;
+          align-items: center;
+          gap: 18px;
+          padding: 13px 18px;
+        }
+        html header #toggleBtn { min-width: 154px; }
+        html #stepsContainer { padding: 20px; }
+        html body > footer {
+          grid-template-columns: 170px minmax(0, 1fr);
+          padding: 11px 18px;
+        }
+      }
+
+      @media (min-width: 760px) {
+        html .step-list::before { left: 29px; }
+        html .step-item {
+          grid-template-columns: 24px minmax(220px, 0.78fr) minmax(300px, 1.22fr);
+          grid-template-rows: auto;
+          align-items: start;
+          column-gap: 14px;
+          padding: 16px;
+        }
+        html .step-badge {
+          grid-column: 1;
+          grid-row: 1;
+        }
+        html .step-content {
+          grid-column: 2;
+          grid-row: 1;
+          padding-top: 2px;
+        }
+        html .step-thumbnail {
+          grid-column: 3;
+          grid-row: 1;
+          align-self: start;
+          width: 100%;
+          min-height: 140px;
+          max-height: 268px;
+        }
+        html .step-thumbnail:not([src]),
+        html .step-thumbnail[src=''] { min-height: 180px; }
+        html .step-stale-badge {
+          top: 8px;
+          right: 8px;
+        }
+      }
+
+      .ad-disclosure {
+        font-size: 10px;
+        color: var(--c-text-muted);
+        text-align: center;
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- ── SVG sprite ─────────────────────────────────────────────────────── -->
+    <svg aria-hidden="true" focusable="false" style="display:none; position:absolute">
+      <defs>
+        <!-- i-record: filled circle -->
+        <symbol id="i-record" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="8" cy="8" r="5.5" fill="currentColor" stroke="none"/>
+        </symbol>
+
+        <!-- i-stop: filled square -->
+        <symbol id="i-stop" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="10" height="10" rx="1" fill="currentColor" stroke="none"/>
+        </symbol>
+
+        <!-- i-gear: cog -->
+        <symbol id="i-gear" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6.5 1.5 6 3a5 5 0 0 0-1.4.8L3 3.3l-1.5 2.6 1.2 1a5 5 0 0 0 0 1.6l-1.2 1L3 12l1.6-.5A5 5 0 0 0 6 12.3l.5 1.2h3l.5-1.2a5 5 0 0 0 1.4-.8L13 12l1.5-2.6-1.2-1a5 5 0 0 0 0-1.6l1.2-1L13 3.3l-1.6.5A5 5 0 0 0 10 3l-.5-1.5h-3z"/>
+          <circle cx="8" cy="8" r="2"/>
+        </symbol>
+
+        <!-- i-download: arrow down into tray -->
+        <symbol id="i-download" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 2v8M5 7l3 3 3-3"/>
+          <path d="M2 11v1.5A1.5 1.5 0 003.5 14h9A1.5 1.5 0 0014 12.5V11"/>
+        </symbol>
+
+        <!-- i-copy: two overlapping rectangles -->
+        <symbol id="i-copy" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="5" y="5" width="8" height="8" rx="1.5"/>
+          <path d="M3 11V3.5A1.5 1.5 0 014.5 2H11"/>
+        </symbol>
+
+        <!-- i-trash: bin with lid and lines -->
+        <symbol id="i-trash" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 4h12M5 4V3a1 1 0 011-1h4a1 1 0 011 1v1M6 7v5M8 7v5M10 7v5"/>
+          <path d="M3.5 4l.8 8A1.5 1.5 0 005.8 13h4.4a1.5 1.5 0 001.5-1l.8-8"/>
+        </symbol>
+
+        <!-- i-camera: camera body with lens -->
+        <symbol id="i-camera" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M1.5 5.5A1.5 1.5 0 013 4h1.5l1-2h3l1 2H11a1.5 1.5 0 011.5 1.5v6A1.5 1.5 0 0111 13H3a1.5 1.5 0 01-1.5-1.5v-6z"/>
+          <circle cx="8" cy="8.5" r="2"/>
+        </symbol>
+
+        <!-- i-arrow-up: chevron up -->
+        <symbol id="i-arrow-up" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 10l4-4 4 4"/>
+        </symbol>
+
+        <!-- i-arrow-down: chevron down -->
+        <symbol id="i-arrow-down" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 6l4 4 4-4"/>
+        </symbol>
+
+        <!-- i-reset: curved undo arrow -->
+        <symbol id="i-reset" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3.5 8A4.5 4.5 0 108 3.5H5.5"/>
+          <path d="M3 2l2.5 1.5-2.5 1.5"/>
+        </symbol>
+
+        <!-- i-chevron-right: > -->
+        <symbol id="i-chevron-right" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 4l4 4-4 4"/>
+        </symbol>
+
+        <!-- i-alert: triangle with ! -->
+        <symbol id="i-alert" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 2L1.5 13h13L8 2z"/>
+          <path d="M8 6v3.5M8 11v.5"/>
+        </symbol>
+
+        <!-- i-check: checkmark -->
+        <symbol id="i-check" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2.5 8.5l3.5 3.5 7.5-7.5"/>
+        </symbol>
+
+        <!-- i-database: stacked cylinders -->
+        <symbol id="i-database" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <ellipse cx="8" cy="4.5" rx="5" ry="1.8"/>
+          <path d="M3 4.5v3c0 1 2.24 1.8 5 1.8s5-.8 5-1.8v-3"/>
+          <path d="M3 7.5v3c0 1 2.24 1.8 5 1.8s5-.8 5-1.8v-3"/>
+        </symbol>
+
+        <!-- i-close: × -->
+        <symbol id="i-close" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>
+        </symbol>
+
+        <!-- i-drag: six dots handle -->
+        <symbol id="i-drag" viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="6" cy="5" r=".8" fill="currentColor" stroke="none"/>
+          <circle cx="10" cy="5" r=".8" fill="currentColor" stroke="none"/>
+          <circle cx="6" cy="8" r=".8" fill="currentColor" stroke="none"/>
+          <circle cx="10" cy="8" r=".8" fill="currentColor" stroke="none"/>
+          <circle cx="6" cy="11" r=".8" fill="currentColor" stroke="none"/>
+          <circle cx="10" cy="11" r=".8" fill="currentColor" stroke="none"/>
+        </symbol>
+      </defs>
+    </svg>
+
+    <!-- ── Header ─────────────────────────────────────────────────────────── -->
+    <header>
+      <div class="header-top">
+        <div class="brand-lockup">
+          <svg class="brand-mark" viewBox="0 0 128 128" aria-hidden="true" focusable="false">
+            <rect width="128" height="128" rx="30" fill="#12201E" />
+            <path d="M96 35C84 23 64 20 48 29C28 40 24 66 38 84C50 100 72 105 88 94" fill="none" stroke="#C6F653" stroke-linecap="round" stroke-linejoin="round" stroke-width="14" />
+            <circle cx="96" cy="35" r="8" fill="#C6F653" />
+            <circle cx="38" cy="84" r="8" fill="#C6F653" />
+            <circle cx="88" cy="94" r="8" fill="#C6F653" />
+          </svg>
+          <div>
+            <h1 class="brand-name">Craftline</h1>
+            <p class="brand-tagline">Turn team expertise into a clear path.</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <span id="status-badge" role="status" aria-live="polite">Ready</span>
+          <div class="header-icons">
+            <button
+              id="settingsBtn"
+              class="btn-icon"
+              aria-expanded="false"
+              aria-controls="settingsPanel"
+              aria-label="Recording settings"
+              data-tooltip="Recording settings"
+            ></button>
+            <button
+              id="storageBtn"
+              class="btn-icon"
+              aria-expanded="false"
+              aria-controls="storagePanel"
+              aria-label="Storage and sessions"
+              data-tooltip="Storage &amp; sessions"
+            ></button>
+            <button
+              id="clearBtn"
+              class="btn-icon"
+              aria-label="Clear recording"
+              data-tooltip="Clear all steps"
+            ></button>
+          </div>
+        </div>
+      </div>
+      <button id="toggleBtn" class="btn-primary" aria-pressed="false">Start recording</button>
+    </header>
+
+    <!-- ── Export status ─────────────────────────────────────────────────── -->
+    <div id="exportStatus" role="status" aria-live="polite"></div>
+
+    <!-- ── Storage warning ────────────────────────────────────────────────── -->
+    <div id="storageWarning" role="alert" aria-live="assertive" style="display:none">
+      <span id="storageWarningText"></span>
+      <button id="storageWarningOpenBtn" type="button">Manage storage</button>
+      <button id="storageWarningDismissBtn" type="button" aria-label="Dismiss storage warning"></button>
+    </div>
+
+    <!-- ── Undo bar ──────────────────────────────────────────────────────── -->
+    <div id="undoBar" role="status" aria-live="polite">
+      <span>Step deleted</span>
+      <button id="undoBtn" type="button">Undo (Ctrl+Z)</button>
+    </div>
+
+    <!-- ── Steps container ───────────────────────────────────────────────── -->
+    <div id="stepsContainer" aria-label="Recorded steps" role="region">
+      <div class="empty-state">
+        <strong>Your first path starts here</strong>
+        <p>Click through the work once. Craftline turns it into a clear path your team can follow.</p>
+      </div>
+      <section class="home-tips" aria-labelledby="homeTipsTitle">
+        <div class="home-tips-heading">
+          <span>Quick guide</span>
+          <h2 id="homeTipsTitle">Make every path clearer</h2>
+        </div>
+        <ol class="home-tip-list">
+          <li>
+            <span class="home-tip-index" aria-hidden="true">1</span>
+            <div><strong>Record naturally</strong><span>Click and type as usual. Enable scroll, shortcuts, or hover only when useful.</span></div>
+          </li>
+          <li>
+            <span class="home-tip-index" aria-hidden="true">2</span>
+            <div><strong>Frame the action</strong><span>Choose Focused element for clean steps or Full viewport for more context.</span></div>
+          </li>
+          <li>
+            <span class="home-tip-index" aria-hidden="true">3</span>
+            <div><strong>Refine each step</strong><span>Edit titles and descriptions, reorder, re-capture, delete, or undo.</span></div>
+          </li>
+          <li>
+            <span class="home-tip-index" aria-hidden="true">4</span>
+            <div><strong>Share anywhere</strong><span>Export HTML, Markdown, PDF, or Word—or copy directly into your docs.</span></div>
+          </li>
+        </ol>
+        <p class="home-tips-note"><strong>Private by default.</strong> Recordings stay local. Redaction, site blocking, and session controls are built in.</p>
+      </section>
+    </div>
+
+    <!-- ── Footer ────────────────────────────────────────────────────────── -->
+    <footer>
+      <button id="exportBtn" class="btn-primary" style="margin-bottom:var(--sp-2)" disabled data-tooltip="Download or copy your guide">
+        Export / Share
+      </button>
+      <p class="ad-disclosure">Downloads require a short ad. Copy is always free.</p>
+    </footer>
+
+    <!-- ── Export modal ──────────────────────────────────────────────────── -->
+    <div id="exportModal" role="dialog" aria-modal="true" aria-label="Export your guide" style="display:none">
+      <div class="modal-backdrop"></div>
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <h2>Export / Share</h2>
+          <button id="exportModalCloseBtn" class="btn-icon" aria-label="Close export modal" data-tooltip="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-hint">Choose your format. Downloads require a short ad — Copy is always free.</p>
+          <div class="export-options">
+            <button id="exportHtmlBtn" class="export-option" data-tooltip="Single self-contained file — open in any browser">
+              <span class="export-option-icon"></span>
+              <span class="export-option-info">
+                <strong>HTML</strong>
+                <span>Self-contained file, opens in any browser</span>
+              </span>
+              <span class="export-option-badge">Ad required</span>
+            </button>
+            <button id="exportMdBtn" class="export-option" data-tooltip="Markdown + images ZIP — for docs repos and GitHub">
+              <span class="export-option-icon"></span>
+              <span class="export-option-info">
+                <strong>Markdown + ZIP</strong>
+                <span>For docs repos, GitHub, and wikis</span>
+              </span>
+              <span class="export-option-badge">Ad required</span>
+            </button>
+            <button id="exportPdfBtn" class="export-option" data-tooltip="PDF — print-ready, share with anyone">
+              <span class="export-option-icon"></span>
+              <span class="export-option-info">
+                <strong>PDF</strong>
+                <span>Print-ready, share with anyone</span>
+              </span>
+              <span class="export-option-badge">Ad required</span>
+            </button>
+            <button id="exportDocxBtn" class="export-option" data-tooltip="Microsoft Word document (.docx)">
+              <span class="export-option-icon"></span>
+              <span class="export-option-info">
+                <strong>Word (.docx)</strong>
+                <span>Microsoft Word document</span>
+              </span>
+              <span class="export-option-badge">Ad required</span>
+            </button>
+            <button id="copyBtn" class="export-option export-option-free" data-tooltip="Copy to clipboard — paste into Docs, Notion, or Confluence">
+              <span class="export-option-icon"></span>
+              <span class="export-option-info">
+                <strong>Copy to clipboard</strong>
+                <span>Paste into Docs, Notion, or Confluence</span>
+              </span>
+              <span class="export-option-badge export-option-badge-free">Free</span>
+            </button>
+          </div>
+          <div id="exportStatus" role="status" aria-live="polite" style="margin-top:var(--sp-3)"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── Settings panel ────────────────────────────────────────────────── -->
+    <section id="settingsPanel" aria-label="Recording settings">
+      <div class="modal-backdrop" id="settingsPanelBackdrop"></div>
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <h2>Settings</h2>
+          <button id="settingsCloseBtn" class="btn-icon" aria-label="Close settings" data-tooltip="Close"></button>
+        </div>
+        <div class="panel-body">
+        <p class="settings-section-label">Also record (off by default)</p>
+
+        <div class="setting-row">
+          <input type="checkbox" id="setScroll" />
+          <label for="setScroll">
+            Scroll gestures
+            <span class="hint">One step per scroll, not per event</span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <input type="checkbox" id="setKeyboard" />
+          <label for="setKeyboard">
+            Keyboard shortcuts
+            <span class="hint">Ctrl/Cmd combos, Escape, F-keys. Typing is always recorded per field.</span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <input type="checkbox" id="setHover" />
+          <label for="setHover">
+            Hovers that reveal something
+            <span class="hint">Only when the pointer rests and the page actually changes</span>
+          </label>
+        </div>
+
+        <div class="setting-number">
+          <label for="setDwell">Hover dwell</label>
+          <input type="number" id="setDwell" min="200" max="3000" step="50" />
+          <span>ms</span>
+        </div>
+
+        <p class="settings-section-label">Screenshot framing</p>
+
+        <div class="setting-field">
+          <label for="setFraming">What should each screenshot show?</label>
+          <select id="setFraming" class="setting-select" aria-describedby="framingTip">
+            <option value="viewport" selected>Full viewport — more context</option>
+            <option value="target">Focused element — cleaner steps</option>
+          </select>
+          <p id="framingTip" class="setting-help" aria-live="polite">
+            Keeps the whole page visible when surrounding layout and nearby controls matter. Applies to new steps.
+          </p>
+        </div>
+
+        <p class="settings-section-label">Screenshot quality</p>
+
+        <div class="setting-field">
+          <label for="setQuality">Balance detail and file size</label>
+          <select id="setQuality" class="setting-select" aria-describedby="qualityTip">
+            <option value="lossless">Lossless PNG — sharpest</option>
+            <option value="balanced" selected>Balanced WebP — recommended</option>
+            <option value="compact">Compact WebP — smallest</option>
+          </select>
+          <p id="qualityTip" class="setting-help" aria-live="polite">
+            Recommended for most guides: crisp text with a smaller file size.
+          </p>
+        </div>
+
+        <p class="settings-section-label">Privacy</p>
+
+        <div class="setting-row">
+          <input type="checkbox" id="setRedactAll" />
+          <label for="setRedactAll">
+            Never record any typed value
+            <span class="hint">
+              Passwords and card fields are always redacted. This extends that to
+              every field.
+            </span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <input type="checkbox" id="setIndicator" />
+          <label for="setIndicator">
+            Show a banner on the page while recording
+            <span class="hint">Hidden automatically during each screenshot</span>
+          </label>
+        </div>
+
+        <label class="block-label" for="setBlocklist">
+          Never record these sites
+          <span class="hint">One host per line. Subdomains are included.</span>
+        </label>
+        <textarea
+          id="setBlocklist"
+          rows="3"
+          spellcheck="false"
+          placeholder="bank.example.com&#10;internal.corp"
+        ></textarea>
+        <div class="block-actions">
+          <button id="blockCurrentBtn" type="button">Block current site</button>
+          <span id="blocklistCount" aria-live="polite"></span>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <!-- ── Storage panel ──────────────────────────────────────────────────── -->
+    <section id="storagePanel" aria-label="Storage and sessions">
+      <div class="panel-header">
+        <h2>Storage</h2>
+        <button id="storageCloseBtn" class="btn-icon" aria-label="Close storage panel" data-tooltip="Close"></button>
+      </div>
+      <div class="panel-body">
+        <div class="usage-bar-wrap">
+          <div class="usage-bar-label">
+            <span id="storageUsageLabel">Loading…</span>
+          </div>
+          <progress id="storageBar" max="100" value="0"></progress>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:var(--sp-2);">
+          <p class="settings-section-label" style="margin:0;">Recordings</p>
+          <button id="deleteAllOldBtn" class="btn-danger" style="font-size:11px;padding:3px 8px;">Delete all old</button>
+        </div>
+
+        <ul id="sessionList" class="session-list" aria-label="Recorded sessions"></ul>
+
+        <div class="storage-prune-row">
+          <label for="setMaxSessions">Max sessions</label>
+          <input type="number" id="setMaxSessions" min="1" max="100" step="1" />
+          <label for="setMaxMb">Max MB</label>
+          <input type="number" id="setMaxMb" min="50" max="5000" step="50" />
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Ad container ───────────────────────────────────────────────────── -->
+    <div
+      id="adContainer"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Watch a short ad to export"
+    ></div>
+
+    <!-- ── Toast region ───────────────────────────────────────────────────── -->
+    <div id="toast-region" role="status" aria-live="polite"></div>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

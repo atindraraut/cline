@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Fixture — Optional signals</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 0; padding: 20px; }
+      nav { display: flex; gap: 4px; }
+      .menu { position: relative; }
+      .menu > button {
+        padding: 10px 16px;
+        border: 1px solid #d1d5db;
+        background: #fff;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      .dropdown {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        min-width: 180px;
+        background: #fff;
+        border: 1px solid #d1d5db;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        padding: 6px 0;
+      }
+      .dropdown a {
+        display: block;
+        padding: 8px 14px;
+        font-size: 13px;
+        color: #374151;
+        text-decoration: none;
+      }
+      /* Deliberately inert: hovering this changes nothing at all. */
+      #inert-item {
+        padding: 10px 16px;
+        border: 1px solid #d1d5db;
+        background: #f9fafb;
+        font-size: 14px;
+      }
+      .tall { height: 2600px; background: linear-gradient(#fff, #e5e7eb); }
+      h2 { margin: 0; padding: 12px 0; font-size: 18px; }
+      #target-heading { padding-top: 40px; }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <!-- Hovering this INSERTS a dropdown node → a real reveal. -->
+      <div class="menu" id="menu-products">
+        <button id="products-btn">Products</button>
+      </div>
+      <div class="menu" id="menu-pricing">
+        <button id="pricing-btn">Pricing</button>
+      </div>
+      <!-- Hovering this does nothing → must never be recorded. -->
+      <div id="inert-item">Inert item</div>
+    </nav>
+
+    <h2 id="top-heading">Top of the page</h2>
+    <div class="tall"></div>
+    <h2 id="target-heading">Pricing plans</h2>
+    <div class="tall"></div>
+
+    <script>
+      // Real menu behaviour: the dropdown node is created on hover and removed
+      // on leave. This is exactly the DOM mutation the hover-intent heuristic
+      // is looking for.
+      function wireMenu(menuId, items) {
+        const menu = document.getElementById(menuId);
+        menu.addEventListener('mouseenter', () => {
+          if (menu.querySelector('.dropdown')) return;
+          const dd = document.createElement('div');
+          dd.className = 'dropdown';
+          for (const label of items) {
+            const a = document.createElement('a');
+            a.href = '#';
+            a.textContent = label;
+            dd.appendChild(a);
+          }
+          menu.appendChild(dd);
+        });
+        menu.addEventListener('mouseleave', () => {
+          menu.querySelector('.dropdown')?.remove();
+        });
+      }
+
+      wireMenu('menu-products', ['Widgets', 'Gadgets', 'Doohickeys']);
+      wireMenu('menu-pricing', ['Starter', 'Pro', 'Enterprise']);
+    </script>
+  </body>
+</html>

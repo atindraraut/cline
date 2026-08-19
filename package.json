@@ -1,0 +1,34 @@
+{
+  "name": "screenshotlelo",
+  "version": "1.0.0",
+  "description": "Craftline: a local-first visual workflow recorder",
+  "type": "module",
+  "scripts": {
+    "generate:icons": "node scripts/generate-icons.mjs",
+    "dev": "vite build --watch",
+    "build": "vite build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "npm run build && playwright test",
+    "test:all": "npm run typecheck && npm run test && npm run test:e2e",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@crxjs/vite-plugin": "2.7.1",
+    "@playwright/test": "1.56.1",
+    "@types/chrome": "0.0.324",
+    "@types/node": "22.15.29",
+    "canvas": "3.2.3",
+    "fake-indexeddb": "6.2.5",
+    "http-server": "14.1.1",
+    "jsdom": "25.0.1",
+    "typescript": "5.7.3",
+    "vite": "5.4.21",
+    "vitest": "4.1.10"
+  },
+  "dependencies": {
+    "docx": "8.5.0",
+    "jspdf": "2.5.1",
+    "jszip": "3.10.1"
+  }
+}

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Fixture — Cross-origin iframe host</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 0; padding: 0; }
+      /* Push the iframe well down and across the page. If the offset handshake
+         is broken, the recorded bounds will be near the frame-local origin
+         instead of here, and the assertions will catch it. */
+      .spacer-top { height: 260px; background: #f3f4f6; }
+      .row { display: flex; }
+      .gutter { width: 180px; }
+      iframe {
+        width: 520px;
+        height: 420px;
+        border: 5px solid #2563eb;
+        padding: 0;
+      }
+      h1 { font-size: 20px; padding: 16px; margin: 0; }
+    </style>
+  </head>
+  <body>
+    <h1>Cross-origin iframe host</h1>
+    <div class="spacer-top"></div>
+    <div class="row">
+      <div class="gutter"></div>
+      <!-- Points at a DIFFERENT port, so this is genuinely cross-origin. -->
+      <iframe
+        id="xo-frame"
+        src="http://127.0.0.1:5600/widget.html"
+        title="Cross-origin widget"
+      ></iframe>
+    </div>
+  </body>
+</html>

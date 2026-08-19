@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Craftline">
+  <rect width="128" height="128" rx="30" fill="#12201E" />
+  <path
+    d="M96 35C84 23 64 20 48 29C28 40 24 66 38 84C50 100 72 105 88 94"
+    fill="none"
+    stroke="#C6F653"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-width="14"
+  />
+  <circle cx="96" cy="35" r="8" fill="#C6F653" />
+  <circle cx="38" cy="84" r="8" fill="#C6F653" />
+  <circle cx="88" cy="94" r="8" fill="#C6F653" />
+</svg>

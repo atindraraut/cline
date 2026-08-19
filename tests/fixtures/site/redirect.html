@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Fixture — Redirecting</title>
+  </head>
+  <body>
+    <p>Redirecting…</p>
+    <script>
+      // Two quick hops, well inside the nav debounce window, so the recorder
+      // must collapse them into a single step for the final destination.
+      history.replaceState({}, '', './redirect.html?hop=1');
+      setTimeout(() => {
+        location.replace('./page2.html');
+      }, 60);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Cross-origin widget</title>
+    <style>
+      /* A deliberately large offset inside the frame so a missing translation
+         is unmistakable in the assertions. */
+      body { font-family: system-ui, sans-serif; margin: 0; padding: 30px; }
+      #widget-btn {
+        display: block;
+        margin-top: 40px;
+        padding: 12px 20px;
+        border: 1px solid #7c3aed;
+        border-radius: 6px;
+        background: #7c3aed;
+        color: #fff;
+        font-size: 14px;
+        cursor: pointer;
+      }
+      p { font-size: 12px; color: #6b7280; margin: 0; }
+      iframe { margin-top: 30px; width: 90%; height: 120px; border: 3px solid #f59e0b; }
+    </style>
+  </head>
+  <body>
+    <p>Cross-origin widget (served from a different port)</p>
+    <button id="widget-btn" aria-label="Cross origin action">Widget action</button>
+
+    <!-- Nested one level deeper, to prove offsets compose. -->
+    <iframe id="inner-frame" src="./inner.html" title="Inner frame"></iframe>
+  </body>
+</html>

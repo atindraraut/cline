@@ -1,0 +1,396 @@
+// @vitest-environment jsdom
+/**
+ * Task 14 — self-contained HTML export.
+ *
+ * The assertions that matter:
+ *  - SELF-CONTAINMENT: zero external references. The file must work on a
+ *    machine with no network and no image folder.
+ *  - ESCAPING: step titles come from page DOM content, so they are untrusted.
+ *  - ACCESSIBILITY: real <ol>, heading hierarchy, alt text on every image.
+ *  - PRINT: a step must never be split across a page break.
+ */
+
+import { describe, it, expect } from 'vitest';
+import {
+  renderHtml,
+  escapeHtml,
+  buildFilename,
+  htmlToBlob,
+  type RenderedStep,
+} from '../../src/panel/export/html.js';
+import { deriveGuideTitle } from '../../src/panel/export/prepare.js';
+import { DEFAULT_ANNOTATION } from '../../src/panel/annotate.js';
+import type { Step } from '../../src/background/store.js';
+
+// ─── Fixtures ─────────────────────────────────────────────────────────────────
+
+const TINY_PNG =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==';
+
+function makeStep(overrides: Partial<Step> = {}): Step {
+  return {
+    id: crypto.randomUUID(),
+    sessionId: 'sess',
+    order: 0,
+    type: 'click',
+    title: 'Click on "Save changes"',
+    generatedTitle: 'Click on "Save changes"',
+    url: 'https://example.com/settings',
+    frameChain: [],
+    bounds: { x: 10, y: 20, width: 100, height: 40 },
+    viewport: { width: 1280, height: 800 },
+    dpr: 1,
+    captureScale: 1,
+    imageKey: 'key-1',
+    annotation: { ...DEFAULT_ANNOTATION },
+    stale: false,
+    redacted: false,
+    createdAt: Date.now(),
+    ...overrides,
+  };
+}
+
+function rendered(count: number): RenderedStep[] {
+  return Array.from({ length: count }, (_, i) => ({
+    step: makeStep({ order: i, title: `Step ${i + 1} action` }),
+    dataUri: TINY_PNG,
+  }));
+}
+
+/** Parse the export so we can assert on real DOM rather than string matching. */
+function parse(html: string): Document {
+  return new DOMParser().parseFromString(html, 'text/html');
+}
+
+// ─── escapeHtml ───────────────────────────────────────────────────────────────
+
+describe('escapeHtml', () => {
+  it('escapes angle brackets', () => {
+    expect(escapeHtml('<script>')).toBe('&lt;script&gt;');
+  });
+
+  it('escapes ampersands', () => {
+    expect(escapeHtml('Tom & Jerry')).toBe('Tom &amp; Jerry');
+  });
+
+  it('escapes both quote styles so attribute contexts are safe', () => {
+    expect(escapeHtml('say "hi"')).toBe('say &quot;hi&quot;');
+    expect(escapeHtml("it's")).toBe('it&#39;s');
+  });
+
+  it('escapes the ampersand FIRST so entities are not double-broken', () => {
+    // A naive implementation that escapes < before & turns "&lt;" into "&amp;lt;"
+    // only if & is handled last. Getting this order wrong is the classic bug.
+    expect(escapeHtml('a & b < c')).toBe('a &amp; b &lt; c');
+  });
+
+  it('leaves ordinary text untouched', () => {
+    expect(escapeHtml('Click on Save')).toBe('Click on Save');
+  });
+});
+
+// ─── Self-containment ─────────────────────────────────────────────────────────
+
+describe('renderHtml — self-containment', () => {
+  const html = renderHtml({ title: 'My guide', steps: rendered(3) });
+
+  it('has no <link> elements', () => {
+    expect(parse(html).querySelectorAll('link')).toHaveLength(0);
+  });
+
+  it('has no <script> elements', () => {
+    expect(parse(html).querySelectorAll('script')).toHaveLength(0);
+  });
+
+  it('has no http(s) URLs in src or href attributes', () => {
+    const doc = parse(html);
+    const withSrc = Array.from(doc.querySelectorAll('[src], [href]'));
+    for (const el of withSrc) {
+      const value = el.getAttribute('src') ?? el.getAttribute('href') ?? '';
+      expect(value.startsWith('http')).toBe(false);
+      expect(value.startsWith('//')).toBe(false);
+    }
+  });
+
+  it('embeds every screenshot as a base64 data URI', () => {
+    const imgs = Array.from(parse(html).querySelectorAll('img'));
+    expect(imgs).toHaveLength(3);
+    for (const img of imgs) {
+      expect(img.getAttribute('src')).toMatch(/^data:image\/png;base64,/);
+    }
+  });
+
+  it('inlines the stylesheet in a <style> block', () => {
+    const styles = parse(html).querySelectorAll('style');
+    expect(styles).toHaveLength(1);
+    expect(styles[0]!.textContent!.length).toBeGreaterThan(100);
+  });
+
+  it('declares a UTF-8 charset', () => {
+    expect(parse(html).querySelector('meta[charset]')?.getAttribute('charset'))
+      .toBe('UTF-8');
+  });
+});
+
+// ─── Craftline identity ──────────────────────────────────────────────────────
+
+describe('renderHtml — Craftline identity', () => {
+  const html = renderHtml({ title: 'My guide', steps: rendered(1) });
+  const doc = parse(html);
+  const css = doc.querySelector('style')!.textContent!;
+
+  it('uses the shared Craftline attribution', () => {
+    expect(doc.querySelector('footer')?.textContent).toBe(
+      'Generated by Craftline. All images are embedded in this file.',
+    );
+  });
+
+  it('includes the approved export palette', () => {
+    expect(css).toContain('--craft-ink: #12201E;');
+    expect(css).toContain('--warm-paper: #F7F8F3;');
+    expect(css).toContain('--craft-mist: #D8E3DC;');
+    expect(css).toContain('--route-lime: #C6F653;');
+    expect(css).toContain('--signal-blue: #405CFF;');
+  });
+
+  it('uses Craft Ink on Route Lime step markers', () => {
+    const markerRule = css.match(/li\.step::before\s*\{[^}]+\}/s)?.[0] ?? '';
+    expect(markerRule).toContain('background: var(--route-lime)');
+    expect(markerRule).toContain('color: var(--craft-ink)');
+  });
+});
+
+// ─── Structure and accessibility ──────────────────────────────────────────────
+
+describe('renderHtml — structure and accessibility', () => {
+  it('uses a single <ol> with one <li> per step', () => {
+    const doc = parse(renderHtml({ title: 'g', steps: rendered(5) }));
+    const lists = doc.querySelectorAll('ol');
+    expect(lists).toHaveLength(1);
+    expect(lists[0]!.querySelectorAll(':scope > li')).toHaveLength(5);
+  });
+
+  it('has exactly one <h1> and one <h2> per step', () => {
+    const doc = parse(renderHtml({ title: 'g', steps: rendered(4) }));
+    expect(doc.querySelectorAll('h1')).toHaveLength(1);
+    expect(doc.querySelectorAll('h2')).toHaveLength(4);
+  });
+
+  it('sets the document title and <h1> from the guide title', () => {
+    const doc = parse(renderHtml({ title: 'Deploy checklist', steps: rendered(1) }));
+    expect(doc.title).toBe('Deploy checklist');
+    expect(doc.querySelector('h1')!.textContent).toBe('Deploy checklist');
+  });
+
+  it('gives every image descriptive alt text containing the step title', () => {
+    const doc = parse(renderHtml({ title: 'g', steps: rendered(2) }));
+    const imgs = Array.from(doc.querySelectorAll('img'));
+    for (const img of imgs) {
+      const alt = img.getAttribute('alt') ?? '';
+      expect(alt).not.toBe('');
+      expect(alt).toContain('action'); // from "Step N action"
+    }
+  });
+
+  it('declares the page language', () => {
+    const doc = parse(renderHtml({ title: 'g', steps: rendered(1) }));
+    expect(doc.documentElement.getAttribute('lang')).toBe('en');
+  });
+
+  it('reports the step count in the header', () => {
+    const doc = parse(renderHtml({ title: 'g', steps: rendered(7) }));
+    expect(doc.querySelector('.meta')!.textContent).toContain('7 steps');
+  });
+
+  it('uses the singular for a one-step guide', () => {
+    const doc = parse(renderHtml({ title: 'g', steps: rendered(1) }));
+    expect(doc.querySelector('.meta')!.textContent).toContain('1 step');
+    expect(doc.querySelector('.meta')!.textContent).not.toContain('1 steps');
+  });
+});
+
+// ─── Escaping in context ──────────────────────────────────────────────────────
+
+describe('renderHtml — untrusted content', () => {
+  it('does not execute a script tag smuggled through a step title', () => {
+    const steps: RenderedStep[] = [
+      { step: makeStep({ title: '<script>alert(1)</script>' }), dataUri: TINY_PNG },
+    ];
+    const html = renderHtml({ title: 'g', steps });
+    const doc = parse(html);
+
+    // The title text is preserved as TEXT, not parsed as an element.
+    expect(doc.querySelectorAll('script')).toHaveLength(0);
+    expect(doc.querySelector('h2')!.textContent).toContain('<script>alert(1)</script>');
+  });
+
+  it('does not break out of the alt attribute via a quote in the title', () => {
+    const steps: RenderedStep[] = [
+      { step: makeStep({ title: 'Click "OK" then \'Cancel\'' }), dataUri: TINY_PNG },
+    ];
+    const doc = parse(renderHtml({ title: 'g', steps }));
+
+    // Still exactly one image, and the alt round-trips intact.
+    const imgs = doc.querySelectorAll('img');
+    expect(imgs).toHaveLength(1);
+    expect(imgs[0]!.getAttribute('alt')).toContain('Click "OK" then \'Cancel\'');
+  });
+
+  it('escapes an injected tag in the guide title', () => {
+    const doc = parse(renderHtml({ title: '<img src=x onerror=alert(1)>', steps: rendered(1) }));
+    // Only the step screenshot exists — no injected img.
+    expect(doc.querySelectorAll('img')).toHaveLength(1);
+    expect(doc.querySelector('h1')!.textContent).toBe('<img src=x onerror=alert(1)>');
+  });
+
+  it('escapes a URL containing markup', () => {
+    const steps: RenderedStep[] = [
+      { step: makeStep({ url: 'https://x.com/?q=<b>hi</b>' }), dataUri: TINY_PNG },
+    ];
+    const doc = parse(renderHtml({ title: 'g', steps }));
+    expect(doc.querySelectorAll('b')).toHaveLength(0);
+    expect(doc.querySelector('.step-url')!.textContent).toContain('<b>hi</b>');
+  });
+});
+
+// ─── Steps without screenshots ────────────────────────────────────────────────
+
+describe('renderHtml — steps with no screenshot', () => {
+  it('renders an explanatory note instead of a broken image', () => {
+    const steps: RenderedStep[] = [
+      { step: makeStep({ imageKey: '' }), dataUri: null },
+    ];
+    const doc = parse(renderHtml({ title: 'g', steps }));
+
+    expect(doc.querySelectorAll('img')).toHaveLength(0);
+    expect(doc.querySelector('.no-shot')!.textContent).toContain('No screenshot');
+  });
+
+  it('still renders the step title and numbering', () => {
+    const steps: RenderedStep[] = [
+      { step: makeStep({ title: 'Click on "Hidden"', imageKey: '' }), dataUri: null },
+      { step: makeStep({ title: 'Click on "Visible"', order: 1 }), dataUri: TINY_PNG },
+    ];
+    const doc = parse(renderHtml({ title: 'g', steps }));
+    expect(doc.querySelectorAll('li')).toHaveLength(2);
+    expect(doc.querySelectorAll('h2')[0]!.textContent).toContain('Hidden');
+  });
+});
+
+// ─── Tags ─────────────────────────────────────────────────────────────────────
+
+describe('renderHtml — status tags', () => {
+  it('marks a redacted step so exports can be audited', () => {
+    const steps: RenderedStep[] = [
+      { step: makeStep({ redacted: true }), dataUri: TINY_PNG },
+    ];
+    const doc = parse(renderHtml({ title: 'g', steps }));
+    expect(doc.querySelector('.tag-redacted')).not.toBeNull();
+  });
+
+  it('marks a stale step', () => {
+    const steps: RenderedStep[] = [
+      { step: makeStep({ stale: true }), dataUri: TINY_PNG },
+    ];
+    const doc = parse(renderHtml({ title: 'g', steps }));
+    expect(doc.querySelector('.tag-stale')).not.toBeNull();
+  });
+
+  it('adds no tags to an ordinary step', () => {
+    const doc = parse(renderHtml({ title: 'g', steps: rendered(1) }));
+    expect(doc.querySelectorAll('.tag')).toHaveLength(0);
+  });
+});
+
+// ─── URLs ─────────────────────────────────────────────────────────────────────
+
+describe('renderHtml — URL display', () => {
+  it('includes step URLs by default', () => {
+    const doc = parse(renderHtml({ title: 'g', steps: rendered(2) }));
+    expect(doc.querySelectorAll('.step-url')).toHaveLength(2);
+  });
+
+  it('omits them when includeUrls is false', () => {
+    const doc = parse(
+      renderHtml({ title: 'g', steps: rendered(2), includeUrls: false }),
+    );
+    expect(doc.querySelectorAll('.step-url')).toHaveLength(0);
+  });
+});
+
+// ─── Print styles ─────────────────────────────────────────────────────────────
+
+describe('renderHtml — print stylesheet', () => {
+  const css = parse(renderHtml({ title: 'g', steps: rendered(1) }))
+    .querySelector('style')!.textContent!;
+
+  it('includes an @media print block', () => {
+    expect(css).toContain('@media print');
+  });
+
+  it('prevents a step from splitting across a page break', () => {
+    // Both properties, so older and newer engines are covered.
+    expect(css).toContain('break-inside: avoid');
+    expect(css).toContain('page-break-inside: avoid');
+  });
+});
+
+// ─── buildFilename ────────────────────────────────────────────────────────────
+
+describe('buildFilename', () => {
+  it('slugifies the title and appends a date and extension', () => {
+    const name = buildFilename('How to: example.com', 'html');
+    expect(name).toMatch(/^how-to-example-com-\d{4}-\d{2}-\d{2}\.html$/);
+  });
+
+  it('strips characters that are unsafe in filenames', () => {
+    const name = buildFilename('a/b\\c:d*e?f"g<h>i|j', 'html');
+    expect(name).not.toMatch(/[/\\:*?"<>|]/);
+  });
+
+  it('falls back to "guide" for a title with no usable characters', () => {
+    expect(buildFilename('!!!', 'html')).toMatch(/^guide-\d{4}-\d{2}-\d{2}\.html$/);
+  });
+
+  it('caps the slug length', () => {
+    const name = buildFilename('x'.repeat(200), 'html');
+    expect(name.length).toBeLessThan(90);
+  });
+
+  it('honours the requested extension', () => {
+    expect(buildFilename('g', 'zip').endsWith('.zip')).toBe(true);
+    expect(buildFilename('g', 'md').endsWith('.md')).toBe(true);
+  });
+});
+
+// ─── htmlToBlob ───────────────────────────────────────────────────────────────
+
+describe('htmlToBlob', () => {
+  it('produces a UTF-8 text/html blob', () => {
+    const blob = htmlToBlob('<p>hi</p>');
+    expect(blob.type).toBe('text/html;charset=utf-8');
+    expect(blob.size).toBeGreaterThan(0);
+  });
+});
+
+// ─── deriveGuideTitle ─────────────────────────────────────────────────────────
+
+describe('deriveGuideTitle', () => {
+  it('uses the first step hostname without a www prefix', () => {
+    expect(deriveGuideTitle([makeStep({ url: 'https://www.example.com/a' })])).toBe(
+      'How to: example.com',
+    );
+  });
+
+  it('falls back for an empty step list', () => {
+    expect(deriveGuideTitle([])).toBe('Untitled guide');
+  });
+
+  it('falls back when no step has a usable URL', () => {
+    expect(deriveGuideTitle([makeStep({ url: '' })])).toBe('Untitled guide');
+  });
+
+  it('falls back for an unparseable URL', () => {
+    expect(deriveGuideTitle([makeStep({ url: 'not a url' })])).toBe('Untitled guide');
+  });
+});
